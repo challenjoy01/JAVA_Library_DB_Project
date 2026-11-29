@@ -33,8 +33,9 @@ public class LoanController extends UseDB {
 	protected void doExecute(Connection conn, String job) {
 		try {
 			switch (job) {
+				case "myloan" : myloan_process(conn); break;
 				case "loan": loan_process(conn); break;
-				case "book_return": return_Process(conn); break;
+				case "book_return": return_process(conn); break;
 				default:
 					System.out.println("알 수 없는 작업: " + job);
 					break;
@@ -199,30 +200,79 @@ public class LoanController extends UseDB {
 	}
 	
 	
+	
 
 	// 도서 반납 프로세스 (delete 방식)--------------------------------------------------
-	private void return_Process(Connection conn) throws SQLException {
+	private void return_process(Connection conn) throws SQLException {
+	    List<String[]> totalList = getAndPrintMyLoanList(conn);
+	    if (totalList == null) {
+	        return;
+	    }
+
+	    System.out.print("반납할 번호를 선택하세요 >> ");
+	    int choice = 0;
+		try {
+		    choice = s.nextInt(); 
+		} catch (InputMismatchException e) {
+		    System.out.println("숫자만 입력해야 합니다.");
+		    s.nextLine(); // 숫자 스캐너 버퍼에 남은 잘못된 문자 제거
+		    //e.printStackTrace();
+		    return;
+		}
 		
-		//유저 id로 현재 맴버넘버를 찾는 sql
-	    String currentUserId = AccountController.getUserID();
-	    String memberFindSql = "select member_number from member where user_id = ?";
-	    int mem_no = -1 ;
+		if (choice < 1 || choice > totalList.size()) {
+		    System.out.println("잘못된 번호입니다.");
+		    return;
+		}
 	    
+	    String PhysicalId = totalList.get(choice - 1)[0];
+	    String Title = totalList.get(choice - 1)[1];
+	    int mem_no = Integer.parseInt(totalList.get(choice - 1)[4]); // 함께 담아둔 mem_no 꺼내기
+
+	    String deleteSql = "DELETE FROM book_loan WHERE physical_book_id = ? AND member_number = ?";
+	    try (PreparedStatement pstmt = conn.prepareStatement(deleteSql)) {
+	        pstmt.setString(1, PhysicalId);
+	        pstmt.setInt(2, mem_no);
+
+	        int result = pstmt.executeUpdate();
+	        if (result > 0) {
+	            System.out.println("[" + Title + "] 도서가 정상적으로 반납되었습니다.");
+	        } else {
+	            System.out.println("반납 처리에 실패했습니다.");
+	        }
+	    }
+	}
+	
+	
+	
+	// 내 대출상태 확인 프로세스 --------------------------------------------------
+	private void myloan_process(Connection conn) throws SQLException {
+		getAndPrintMyLoanList(conn);
+	}
+	
+	
+	// 내 대출상태 확인 프로세스와 반납 프로세스 코드가 비슷하여 모듈화 했습니다.
+	// 회원 확인 + 대출/연체 목록 조회 및 출력 + 통합 리스트 반환
+	// 실패하거나 대출 목록이 없으면 null 반환
+	private List<String[]> getAndPrintMyLoanList(Connection conn) throws SQLException {
+	    // 유저 id로 현재 멤버넘버를 찾는 sql
+	    String currentUserId = AccountController.getUserID();
+	    String memberFindSql = "SELECT member_number FROM member WHERE user_id = ?";
+	    int mem_no = -1;
+
 	    try (PreparedStatement pstmt = conn.prepareStatement(memberFindSql)) {
 	        pstmt.setString(1, currentUserId);
-	
-	        ResultSet rs = pstmt.executeQuery();
-	        if (rs.next()) {
-	        	mem_no = rs.getInt("member_number");
-	        } else {
-	            System.out.println("로그인/맴버 db접속 오류");
-	            return;
+
+	        try (ResultSet rs = pstmt.executeQuery()) {
+	            if (rs.next()) {
+	                mem_no = rs.getInt("member_number");
+	            } else {
+	                System.out.println("로그인/멤버 db접속 오류");
+	                return null;
+	            }
 	        }
-	    	if(mem_no == -1) {
-	            System.out.println("로그인/맴버 정보 오류");
-	            return;}
 	    }
-	    
+
 	    // 현재 로그인한 회원의 대출 목록 조회
 	    String listSql = "SELECT l.physical_book_id, b.title, "
 	            + "       TO_CHAR(l.loan_date, 'YYYY-MM-DD') AS loan_dt, "
@@ -232,90 +282,66 @@ public class LoanController extends UseDB {
 	            + "JOIN book_info b ON p.book_id = b.book_id "
 	            + "WHERE l.member_number = ? "
 	            + "ORDER BY l.loan_date";
-	    
-	    // 내가 대출한 리스트
+
 	    List<String[]> loanedList = new ArrayList<>();
-	    
-	    // 내가 대출한 리스트 연채상태만.
 	    List<String[]> loanedOverdueList = new ArrayList<>();
-	    
+	    int overdueDays = 404;
 	    try (PreparedStatement pstmt = conn.prepareStatement(listSql)) {
 	        pstmt.setInt(1, mem_no);
 	        try (ResultSet rs = pstmt.executeQuery()) {
 	            while (rs.next()) {
-                    String rd = rs.getString("return_dt");
-        	        LocalDate dueDate = LocalDate.parse(rd);
-        	        LocalDate today = LocalDate.now(); 
-	            	
-        	        int overdueDays = (int) ChronoUnit.DAYS.between(dueDate, today);
-        	        if(overdueDays > 0) {
-        	        		loanedOverdueList.add(new String[] {
-    		                rs.getString("physical_book_id"),
-    		                rs.getString("title"),
-    		                rs.getString("loan_dt"),
-    		                rs.getString("return_dt")
-    		                });
-        	        }else {
-		                	loanedList.add(new String[] {
-		                    rs.getString("physical_book_id"),
-		                    rs.getString("title"),
-		                    rs.getString("loan_dt"),
-		                    rs.getString("return_dt")
-	                });
-        	        }
+	                String rd = rs.getString("return_dt");
+	                LocalDate dueDate = LocalDate.parse(rd);
+	                LocalDate today = LocalDate.now();
+
+	                overdueDays = (int) ChronoUnit.DAYS.between(dueDate, today);
+	                String[] row = new String[] {
+	                    rs.getString("physical_book_id"),
+	                    rs.getString("title"),
+	                    rs.getString("loan_dt"),
+	                    rs.getString("return_dt"),
+	                    String.valueOf(mem_no), // 인덱스 [4]에 mem_no 함께 보관
+	                    String.valueOf(overdueDays)
+	                };
+
+	                if (overdueDays > 0) {
+	                    loanedOverdueList.add(row);
+	                } else {
+	                    loanedList.add(row);
+	                }
 	            }
 	        }
 	    }
-	
-	    if (loanedList.isEmpty() || loanedOverdueList.isEmpty() ) {
+
+	    if (loanedList.isEmpty() && loanedOverdueList.isEmpty()) {
 	        System.out.println("현재 대출 중인 도서가 없습니다.");
-	        return;
+	        return null;
 	    }
-	    
-	    
-	    int j=1;
-	    System.out.println("===== 현재 연채 도서 목록 =====");
-	    for (int i = 0; i < loanedOverdueList.size(); i++) {
-	        String[] item = loanedOverdueList.get(i);
-	        System.out.println("번호 : [ " + j + " ] [" + item[0] + "] " + item[1]
-	                + " (대출일: " + item[2] + " / 반납예정일: " + item[3] + ")");
-	        j = j+1;
-	    }
-	    
-	    System.out.println("===== 현재 대출 중인 도서 목록 =====");
-	    for (int i = 0; i < loanedList.size(); i++) {
-	        String[] item = loanedList.get(i);
-		        System.out.println("번호 : [ " + j + " ] [" + item[0] + "] " + item[1]
-		                + " (대출일: " + item[2] + " / 반납예정일: " + item[3] + ")");
-		        j = j+1;
-	    }
-	    
-	    //연채 리스트와 일반 대출 리스트 하나로 합침.
-	    loanedOverdueList.addAll(loanedList);
-	    
-	    System.out.print("반납할 번호를 선택하세요 >> ");
-	    int choice = s.nextInt();
-	    if (choice < 1 || choice > loanedOverdueList.size()) {
-	        System.out.println("잘못된 번호입니다.");
-	        return;
-	    }
-	
-	    String PhysicalId = loanedOverdueList.get(choice - 1)[0];
-	    String Title = loanedOverdueList.get(choice - 1)[1];
-	
-	    String deleteSql = "DELETE FROM book_loan WHERE physical_book_id = ? AND member_number = ?";
-	    try (PreparedStatement pstmt = conn.prepareStatement(deleteSql)) {
-	        pstmt.setString(1, PhysicalId);
-	        pstmt.setInt(2, mem_no);
-	
-	        int result = pstmt.executeUpdate();
-	        if (result > 0) {
-	            System.out.println("[" + Title + "] 도서가 정상적으로 반납되었습니다.");
-	        } else {
-	            System.out.println("반납 처리에 실패했습니다.");
+
+	    int j = 1;
+	    if (!loanedOverdueList.isEmpty()) {
+	        System.out.println("===== 현재 연체 도서 목록 =====");
+	        for (int i = 0; i < loanedOverdueList.size(); i++) {
+	            String[] item = loanedOverdueList.get(i);
+	            System.out.println("연채 기간 : " +item[5] +"일 번호 : [ " + j + " ] [" + item[0] + "] "
+	                    + " (대출일: " + item[2] + " / 반납예정일: " + item[3] + ")" + " 책 이름 : "+ item[1]);
+	            j = j + 1;
 	        }
 	    }
-	}
 
+	    if (!loanedList.isEmpty()) {
+	        System.out.println("===== 현재 대출 중인 도서 목록 =====");
+	        for (int i = 0; i < loanedList.size(); i++) {
+	            String[] item = loanedList.get(i);
+	            System.out.println("번호 : [ " + j + " ] [" + item[0] + "] "
+	                    + " (대출일: " + item[2] + " / 반납예정일: " + item[3] + ")" + " 책 이름 : "+ item[1]);
+	            j = j + 1;
+	        }
+	    }
+
+	    // 연체 리스트와 일반 대출 리스트 하나로 합침
+	    loanedOverdueList.addAll(loanedList);
+	    return loanedOverdueList;
+	}
 }
 
