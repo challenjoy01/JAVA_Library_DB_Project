@@ -113,10 +113,10 @@ public class AccountController extends UseDB{
 		System.out.println("=====로그인=====");
 		System.out.println("아이디 입력");
 		System.out.print("아이디 : ");
-		id = scan.next();
+		id = scanLineOneWord();
 		System.out.println("비밀번호 입력");
 		System.out.print("비밀번호 : ");
-		password = scan.next();
+		password = scanLineOneWord();
 		
 		try {
 			/** 동일한 ID가 있는지 탐색 */
@@ -215,7 +215,7 @@ public class AccountController extends UseDB{
 		{
 			System.out.println("관리자 코드를 입력해주세요.");
 			System.out.print("관리자 코드 입력 >> ");
-			String isAdmin = scan.next();
+			String isAdmin = scanLineOneWord();
 			
 			if(isAdmin.equals("Admin1234"))
 			{
@@ -241,22 +241,22 @@ public class AccountController extends UseDB{
 		/** 아이디 입력 */
 		System.out.println("아이디를 입력해주세요.");
 		System.out.print("아이디 입력 >> ");
-		id = scan.next();
+		id = scanLineOneWord();
 		
 		/** 비밀번호 입력 */
 		System.out.println("비밀번호를 입력해주세요.");
 		System.out.print("비밀번호 입력 >> ");
-		password = scan.next();
+		password = scanLineOneWord();
 		
 		/** 이름 입력 */
 		System.out.println("사용자 이름을 입력해주세요.");
 		System.out.print("사용자 이름 입력 >> ");
-		name = scan.next();
+		name = scanLineOneWord();
 		
 		/** 전화번호 입력 */
 		System.out.println("전화번호를 입력해주세요(***-****-****).");
 		System.out.print("전화번호 입력 >> ");
-		phone = scan.next();
+		phone = scanLineOneWord();
 		
 		PreparedStatement idPstmt = null;
 		ResultSet rs = null;
@@ -356,7 +356,7 @@ public class AccountController extends UseDB{
 	{
 		/** 탈퇴 여부 확인 */
 		System.out.print("정말 탈퇴하시겠습니까?(y|n) >> ");
-		String deleteOk = scan.next();
+		String deleteOk = scanLineOneWord();
 		if(deleteOk.toLowerCase().equals("n"))
 		{
 			/** 탈퇴 안함을 선택했을 경우 */
@@ -421,7 +421,25 @@ public class AccountController extends UseDB{
 		}// finally
 		return;
 	}// deleteAccount 메서드
-
+	
+	/** scan.nextLine을 이용해 입력을 받은 뒤 첫 단어만 반환하는 메서드.
+	 * 
+	 * @return word
+	 * 입력받은 문자열의 첫 단어
+	 * */
+	private String scanLineOneWord()
+	{
+		/** 빈 칸이 들어와도 안전히 처리하기 위한 trim */
+		String word=scan.nextLine().trim();
+		/** 빈 칸이 아닐 경우 */
+		if(!word.isEmpty())
+		{
+			/** 띄워쓰기 된 문자열일 경우 첫 단어만 저장*/
+			word = word.split(" ")[0];
+		}
+		
+		return word;
+	}
 	
 	/** 현재 로그인 상태를 반환하는 getter 메서드.
 	 * 
