@@ -25,7 +25,7 @@ public class AdminMenu {
 		System.out.println("6 : 로그아웃");
 		System.out.println("7 : 회원 탈퇴");
 		System.out.print("메뉴선택>> ");
-		String choice=scan.next();
+		String choice=scan.nextLine();
 			
 		switch(choice)
 		{

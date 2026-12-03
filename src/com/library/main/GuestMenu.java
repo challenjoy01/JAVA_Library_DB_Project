@@ -20,8 +20,8 @@ public class GuestMenu {
 		System.out.println("3 : 회원 가입");
 		System.out.println("q : 종료");
 		System.out.print("메뉴선택>> ");
-		String choice=scan.next();
-			
+		String choice=scan.nextLine();
+		
 		switch(choice)
 		{
 			case "1" :
