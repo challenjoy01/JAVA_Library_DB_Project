@@ -3,10 +3,12 @@ package com.library.main;
 import java.util.Scanner;
 
 import com.library.account.AccountController;
+import com.library.book.BookEdit;
 
 public class GuestMenu {
 	private Scanner scan = new Scanner(System.in);
-	AccountController account = new AccountController();
+	private AccountController account = new AccountController();
+	private BookEdit bookEdit = new BookEdit();
 	
 	public boolean menu()
 	{	
@@ -25,7 +27,7 @@ public class GuestMenu {
 			case "1" :
 			{
 				System.out.println("\n1 : 도서 검색\n");
-
+				bookEdit.execute("find");
 				return true;
 			}
 			case "2" :

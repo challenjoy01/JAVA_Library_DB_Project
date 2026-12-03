@@ -3,10 +3,14 @@ package com.library.main;
 import java.util.Scanner;
 
 import com.library.account.AccountController;
+import com.library.book.BookEdit;
+import com.library.loan.LoanController;
 
 public class UserMenu {
 	private Scanner scan = new Scanner(System.in);
-	AccountController account = new AccountController();
+	private AccountController account = new AccountController();
+	private BookEdit bookEdit = new BookEdit();
+	private LoanController loanController = new LoanController(); // 유저 대출 컨트롤러
 
 	public void menu()
 	{
@@ -28,25 +32,25 @@ public class UserMenu {
 			case "1" :
 			{
 				System.out.println("\n1 : 도서 검색\n");
-				
+				bookEdit.execute("find");
 				break;	
 			}
 			case "2" :
 			{
 				System.out.println("\n2 : 내 대출 상태 확인\n");
-				
+				loanController.execute("myloan");
 				break;	
 			}
 			case "3" :
 			{
 				System.out.println("\n3 : 도서 대여\n");
-				
+				loanController.execute("loan");
 				break;	
 			}
 			case "4" :
 			{
 				System.out.println("\n4 : 도서 반납\n");
-				
+				loanController.execute("book_return");
 				break;	
 			}
 			case "5" :
