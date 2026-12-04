@@ -59,17 +59,17 @@ INSERT INTO physical_book (physical_book_id, book_id, call_number) VALUES ('PB00
 INSERT INTO physical_book (physical_book_id, book_id, call_number) VALUES ('PB0014', '9788932472959', '500 유959도 c.1');
 
 -- 3. 회원 테이블 (관리자 1명 + 일반 회원 3명)
-INSERT INTO member (member_number, user_id, password, user_name, phone, user_type)
-VALUES (1, 'admin', 'admin1234', '관리자', '010-0000-0001', 'ADMIN');
+INSERT INTO member (user_id, password, user_name, phone, user_type)
+VALUES ('admin', 'admin1234', '관리자', '010-0000-0001', 'ADMIN');
 
-INSERT INTO member (member_number, user_id, password, user_name, phone, user_type)
-VALUES (2, 'hong01', '1234', '홍길동', '010-1111-2222', 'USER');
+INSERT INTO member (user_id, password, user_name, phone, user_type)
+VALUES ('hong01', '1234', '홍길동', '010-1111-2222', 'USER');
 
-INSERT INTO member (member_number, user_id, password, user_name, phone, user_type)
-VALUES (3, 'kim02', '1234', '김철수', '010-3333-4444', 'USER');
+INSERT INTO member (user_id, password, user_name, phone, user_type)
+VALUES ('kim02', '1234', '김철수', '010-3333-4444', 'USER');
 
-INSERT INTO member (member_number, user_id, password, user_name, phone, user_type)
-VALUES (4, 'lee03', '1234', '이영희', '010-5555-6666', 'USER');
+INSERT INTO member (user_id, password, user_name, phone, user_type)
+VALUES ('lee03', '1234', '이영희', '010-5555-6666', 'USER');
 
 -- 4. 대출 테이블 
 

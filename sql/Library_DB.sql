@@ -25,12 +25,12 @@ CREATE TABLE physical_book (
 
 -- 3. 회원 테이블
 CREATE TABLE member (
-    member_number INT PRIMARY KEY,                      -- 회원 번호
-    user_id VARCHAR2(50) UNIQUE NOT NULL,               -- 회원 아이디
-    password VARCHAR2(100) NOT NULL,                    -- 비밀번호
-    user_name VARCHAR2(50) NOT NULL,                    -- 회원 이름
-    phone VARCHAR2(20),                                 -- 전화번호
-    user_type VARCHAR2(20) DEFAULT 'USER' NOT NULL               -- 회원 유형, 권한('ADMIN', 'USER' 등)
+    member_number INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,     -- 회원 번호
+    user_id VARCHAR2(50) UNIQUE NOT NULL,                           -- 회원 아이디
+    password VARCHAR2(100) NOT NULL,                                -- 비밀번호
+    user_name VARCHAR2(50) NOT NULL,                                -- 회원 이름
+    phone VARCHAR2(20),                                             -- 전화번호
+    user_type VARCHAR2(20) DEFAULT 'USER' NOT NULL                  -- 회원 유형, 권한('ADMIN', 'USER' 등)
 );
 
 -- 4. 대출 테이블
@@ -38,8 +38,7 @@ CREATE TABLE book_loan (
     physical_book_id VARCHAR2(50) PRIMARY KEY, -- 실물 도서 ID
     member_number INT NOT NULL,                         -- 회원 번호
     loan_date DATE DEFAULT SYSDATE,            -- 대출 일자
-    return_date DATE,                          -- 반납 일자
+    return_date DATE,                          -- 반납 예정 일자
     FOREIGN KEY (physical_book_id) REFERENCES physical_book(physical_book_id),
     FOREIGN KEY (member_number) REFERENCES member(member_number)
 );
-
