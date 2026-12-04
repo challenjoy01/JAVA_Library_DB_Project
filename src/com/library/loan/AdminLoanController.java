@@ -7,23 +7,12 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.InputMismatchException;
 import java.util.List;
-import java.util.Scanner;
 
-import com.library.account.AccountController;
 import com.library.connection.UseDB;
 
 	public class AdminLoanController extends UseDB {
-		
-		private Scanner s = new Scanner(System.in);// 스캐너
-		private Scanner sLine = new Scanner(System.in);// 스캐너
-		//private Scanner keywordLineS = new Scanner(System.in);// 스캐너	
-		private PhysicalBookDTO PhysicalBookDTO; //실물 책 객채
-		//private BookInfoDTO BookInfoDTO; // 도서 종류 객체
-		//private List<PhysicalBookDTO> P_Book_List = new ArrayList<>(); // 실물 책 객채 리스트
-
-		
+	
 		public void execute(String job)
 		{
 			super.execute(job);
@@ -46,17 +35,23 @@ import com.library.connection.UseDB;
 			}
 		}
 
+		// 전체적으로 sql문 개선
 		
+		// 어드민이 관리하기 편하도록 대출 연체 상태나 유저 정보를 한눈에 보기에위해 다양한 테이블에 조인해 정보 출력합니다.
 		// 전체 대출 목록 확인 --------------------------------------------------
 		private void view_all_loans_process(Connection conn) throws SQLException {
-
-		    String listSql = "SELECT l.physical_book_id,"
-		                   + " TO_CHAR(l.loan_date, 'YYYY-MM-DD') AS loan_dt,"
-		                   + " TO_CHAR(l.return_date, 'YYYY-MM-DD') AS return_dt , i.title"
-		                   + " FROM book_loan l "
-		                   + " JOIN physical_book b ON l.physical_book_id = b.physical_book_id"
-		                   + " JOIN book_info i ON i.book_id = b.book_id"
-		                   + " ORDER BY l.loan_date";
+			// 북인포에 이름이 있다보니
+			String listSql = "SELECT l.physical_book_id, "
+                    + "       TO_CHAR(l.loan_date, 'YYYY-MM-DD') AS loan_dt, "
+                    + "       TO_CHAR(l.return_date, 'YYYY-MM-DD') AS return_dt, "
+                    + "       i.title, "
+                    + "       m.user_name, "
+                    + "       m.user_id "
+                    + "FROM book_loan l "
+                    + "JOIN physical_book b ON l.physical_book_id = b.physical_book_id "
+                    + "JOIN book_info i ON i.book_id = b.book_id "
+                    + "JOIN member m ON l.member_number = m.member_number "
+                    + "ORDER BY l.loan_date";
 		        
 		    List<String[]> loanedList = new ArrayList<>();
 
@@ -67,7 +62,9 @@ import com.library.connection.UseDB;
 		                rs.getString("physical_book_id"),
 		                rs.getString("title"),
 		                rs.getString("loan_dt"),
-		                rs.getString("return_dt")
+		                rs.getString("return_dt"),
+		                rs.getString("user_name"),     
+	                    rs.getString("user_id")       
 		            });
 		        }
 		    }
@@ -79,39 +76,58 @@ import com.library.connection.UseDB;
 		    
 		    System.out.println("===== 현재 대출 중인 도서 목록 =====");
 		    for (int i = 0; i < loanedList.size(); i++) {
-		        String[] item = loanedList.get(i);
-		        System.out.println("번호 : [ " + i + " ] [" + item[0] + "] " 
-		                + "(대출일: " + item[2] + " / 반납예정일: " + item[3] + ")" + " 책 이름 : "+ item[1]);
-		    }
+	            String[] item = loanedList.get(i);
+	            System.out.println("번호 : [ " + (i + 1) + " ] [" + item[0] + "] "
+	                    + "대출자: " + item[4] + "(" + item[5] + ") | "
+	                    + "책 이름: " + item[1]
+	                    + " (대출일: " + item[2] + " / 반납예정일: " + item[3] + ")");
+	        }
 		}
 		
 		
 
 		// 전체 연체 목록 확인 --------------------------------------------------
 		private void view_all_overdue_process(Connection conn) throws SQLException {
-			// TRUNC(SYSDATE - l.return_date) SYSDATE의 시간(시,분,초)를 버리고 계산해 정수로 나오게하는 sql문임.
-		    String overdueSql = "SELECT l.physical_book_id, "
-		                      + " TO_CHAR(l.loan_date, 'YYYY-MM-DD') AS loan_dt, "
-		                      + " TO_CHAR(l.return_date, 'YYYY-MM-DD') AS return_dt, "
-		                      + " TRUNC(SYSDATE - l.return_date) AS overdue_days , i.title"
-		                      + " FROM book_loan l "
-		                      + " JOIN physical_book b ON l.physical_book_id = b.physical_book_id " // 실제 테이블명/컬럼명에 맞게 수정
-			                  + " JOIN book_info i ON i.book_id = b.book_id"
-		                      + " WHERE l.return_date < SYSDATE "
-		                      + " ORDER BY l.return_date ASC";
+			// NVL NULL값을 다른글자로 에쁘게 바꿔줌.
+			String overdueSql = "SELECT l.physical_book_id, "
+                    + "       TO_CHAR(l.loan_date, 'YYYY-MM-DD') AS loan_dt, "
+                    + "       TO_CHAR(l.return_date, 'YYYY-MM-DD') AS return_dt, "
+                    + "       i.title, "
+                    + "       m.user_name, "
+                    + "       m.user_id, "
+                    + "       NVL(m.phone, '미등록') AS phone "
+                    + "FROM book_loan l "
+                    + "JOIN physical_book b ON l.physical_book_id = b.physical_book_id "
+                    + "JOIN book_info i ON i.book_id = b.book_id "
+                    + "JOIN member m ON l.member_number = m.member_number "
+                    + "WHERE l.return_date < SYSDATE "
+                    + "ORDER BY l.return_date ASC";
 		        
 		    List<String[]> overdueList = new ArrayList<>();
-
+		    
+		    LocalDate today = LocalDate.now(); // 오늘 날짜
 		    try (PreparedStatement pstmt = conn.prepareStatement(overdueSql);
+		    		
 		         ResultSet rs = pstmt.executeQuery()) {
-		        while (rs.next()) {
-		            overdueList.add(new String[] {
-		                rs.getString("physical_book_id"),
-		                rs.getString("title"),
-		                rs.getString("loan_dt"),
-		                rs.getString("return_dt"),
-		                rs.getString("overdue_days")
-		            });
+		    	
+		    	while (rs.next()) {
+		    		// 일반 유저 대출 상태 확인하는것과 똑같은 방식으로 출력
+			    	String returnDt = rs.getString("return_dt");
+			    	LocalDate dueDate = LocalDate.parse(returnDt);
+		            long overdueDays = ChronoUnit.DAYS.between(dueDate, today);
+		            // 대신 연체상태인 책정보만 저장하고 나머지는 버림.
+		            if (overdueDays > 0) {
+			            overdueList.add(new String[] {
+			                rs.getString("physical_book_id"),
+			                rs.getString("title"),
+			                rs.getString("loan_dt"),
+			                returnDt, // 반납일자
+			                String.valueOf(overdueDays), //연채된 일자.
+		                    rs.getString("user_name"),        
+		                    rs.getString("user_id"),          
+		                    rs.getString("phone")            
+			            });
+		            }
 		        }
 		    }
 
@@ -121,12 +137,14 @@ import com.library.connection.UseDB;
 		    }
 		    
 		    System.out.println("===== 현재 연체 중인 도서 목록 =====");
-		    for (int i = 0; i < overdueList.size(); i++) {
-		        String[] item = overdueList.get(i);
-		        System.out.println("번호 : [ " + i + " ] [" + item[0] + "] "
-		                + " (대출일: " + item[2] + " / 반납예정일: " + item[3] 
-		                + " / 연체일수: " + item[4] + "일)" + " 책 이름 : "+ item[1]);
-		    }
+	        for (int i = 0; i < overdueList.size(); i++) {
+	            String[] item = overdueList.get(i);
+	            System.out.println("번호 : [ " + (i + 1) + " ] [" + item[0] + "] "
+	                    + "연체자: " + item[5] + "(" + item[6] + " / " + item[7] + ") | "
+	                    + "연체일수: " + item[4] + "일 | "
+	                    + "책 이름: " + item[1]
+	                    + " (대출일: " + item[2] + " / 반납예정일: " + item[3] + ")");
+	        }
 		}
 
 	}

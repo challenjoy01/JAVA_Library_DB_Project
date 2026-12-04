@@ -1,7 +1,7 @@
 package com.library.loan;
 
 public class BookLoanService {
-	// 사용 예시 저장 추후 삭제
+	// 사용 예시 저장
 	private LoanController loanController = new LoanController(); // 유저 대출 컨트롤러
 	
 	private AdminLoanController AdminloanController = new AdminLoanController(); // LoanDAO 인스턴스 생성
